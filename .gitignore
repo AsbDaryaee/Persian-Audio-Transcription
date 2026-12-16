@@ -1,0 +1,6 @@
+/target/
+/models/
+/.cargo/
+/.rustup/
+/.tinyasr/
+__pycache__/
