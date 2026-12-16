@@ -1,6 +1,6 @@
-# Persian Class Audio Transcription
+# Persian Audio Transcription
 
-A command-line tool for transcribing Persian class recordings into plain text. It accepts MP3 files and other audio formats supported by FFmpeg, and runs the [persian-lombalo](https://huggingface.co/lombalo/persian-lombalo) speech recognition model locally using the [tinyasr](https://github.com/dkaraush/tinyasr) engine.
+A command-line tool for transcribing Persian recordings into plain text. It accepts MP3 files and other audio formats supported by FFmpeg, and runs the [persian-lombalo](https://huggingface.co/lombalo/persian-lombalo) speech recognition model locally using the [tinyasr](https://github.com/dkaraush/tinyasr) engine.
 
 Audio is processed on your computer. An internet connection is needed for initial setup, but not for transcription once setup has completed.
 
