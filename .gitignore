@@ -4,3 +4,4 @@
 /.rustup/
 /.tinyasr/
 __pycache__/
+.env

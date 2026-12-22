@@ -1,118 +1,83 @@
-# Persian Audio Transcription
+# گفتارنوشت | Persian Audio Transcription
 
-A command-line tool for transcribing Persian recordings into plain text. It accepts MP3 files and other audio formats supported by FFmpeg, and runs the [persian-lombalo](https://huggingface.co/lombalo/persian-lombalo) speech recognition model locally using the [tinyasr](https://github.com/dkaraush/tinyasr) engine.
+A small, password-protected web app for transcribing Persian audio. It runs the `persian-lombalo` speech recognition model locally on the server, then lets you copy or download the transcript from a Persian, right-to-left interface.
 
-Audio is processed on your computer. An internet connection is needed for initial setup, but not for transcription once setup has completed.
+## Deploy the web app with Docker
 
-## Requirements
+The easiest deployment is a Linux server with Docker Engine and the Docker Compose plugin. The Docker image includes FFmpeg, the Rust transcription engine, and the speech models. The first image build downloads the model and compiles the engine, so it needs internet access and may take several minutes. Transcription runs locally after deployment.
 
-- Python 3.8 or newer.
-- FFmpeg, available on your `PATH`.
-- Rust and Cargo 1.85 or newer, plus a working native compiler, to build the engine.
-- Internet access and free disk space for the model, tinyasr source, Rust dependencies, and build files. The speech model alone is approximately 35 MB; the full setup requires additional space.
+1. Copy this project to the server.
+2. Create the private environment file and set a strong password and session secret:
 
-On Ubuntu or Debian, install Python, FFmpeg, and build tools with:
+   ```bash
+   cp .env.example .env
+   ```
+
+   Edit `.env` and replace `STT_PASSWORD` with a private password of at least 12 characters. Set `SESSION_SECRET` to a random value of at least 32 characters. For example, generate one with `openssl rand -hex 32`. Keep `.env` private and do not commit it.
+3. Build and start the service:
+
+   ```bash
+   docker compose up -d --build
+   ```
+4. Put the service behind an HTTPS reverse proxy before exposing it publicly. Set `MAX_UPLOAD_MB` in `.env` to the desired positive whole number (default: `500`). Configure the reverse proxy to allow request bodies at least that large and long uploads; the app listens on port 8000 by default. `COOKIE_SECURE=true` is the default and requires HTTPS; for trusted local HTTP testing only, set `COOKIE_SECURE=false` in `.env` and restart the service.
+
+The first successful login opens the upload page. Anyone with the configured shared password can use the app. To change it, update `.env` and restart the service. Sessions last up to 12 hours.
+
+## Using the web app
+
+Choose an audio file, then select **شروع پیاده‌سازی**. The page shows whether the job is queued or processing. When it finishes, copy the transcript or download it as a UTF-8 text file.
+
+Supported filename formats are MP3, WAV, M4A, AAC, OGG, OPUS, FLAC, MP4, WEBM, and WMA. Uploads are limited by `MAX_UPLOAD_MB` in `.env` (500 MB by default). Jobs run one at a time; additional uploads wait in the queue.
+
+Uploaded audio is deleted when processing finishes or fails. Completed transcript text stays in server memory for up to one hour and is then removed; it is not saved as a file or history. Jobs and sessions are held in memory, so restarting the container clears them. For public deployment, use HTTPS and restrict access to trusted users.
+
+## Run locally without Docker
+
+To run the web app directly on Linux, install Python 3.9+, FFmpeg, Rust/Cargo 1.89+, and a native compiler. On Ubuntu or Debian:
 
 ```bash
 sudo apt update
-sudo apt install python3 ffmpeg build-essential
+sudo apt install python3 python3-venv ffmpeg build-essential
 ```
 
-Install Rust and Cargo using the instructions at [rustup.rs](https://rustup.rs/), then open a new terminal or follow the installer's instructions to update your `PATH`.
-
-Check the installed tools:
+Create a virtual environment and install the web dependencies:
 
 ```bash
-python3 --version
-ffmpeg -version
-cargo --version
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-On this machine, a project-local Rust installation has already been downloaded to `.cargo/` and `.rustup/`. The setup command detects it automatically; it does not need to be added to your shell's `PATH`. FFmpeg and Python were already available. Installation of the transcription engine was interrupted and must still be completed.
-
-## Initial setup
-
-Open a terminal in the project directory and run:
+Set a private password, session secret, and local HTTP cookie setting in the current terminal. The password must be at least 12 characters and the session secret at least 32 characters:
 
 ```bash
-cd /home/amirhosein/Desktop/STT
+export STT_PASSWORD='your-private-password-of-at-least-12-characters'
+export SESSION_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+export COOKIE_SECURE=false
+export MAX_UPLOAD_MB=500
+```
+
+Run the one-time model and engine setup, then start the web server:
+
+```bash
 python3 stt.py setup
+uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Setup downloads the pinned tinyasr source, the Persian model, and the Silero voice activity detection model, then builds the Rust engine in release mode. It reuses model files that are already present. The source archive and build dependencies can take some time to download and compile.
+Open <http://localhost:8000> and sign in with the password you set. The setup step downloads the model files and compiles the Rust engine, so it needs internet access and may take several minutes. These environment variables apply only to the current terminal session; set them again in a new terminal before starting the app.
 
-## Transcribe an MP3 file
+The original command-line tool remains available. It can use the same setup, then transcribe an audio file:
 
 ```bash
 python3 stt.py transcribe "class.mp3"
 ```
 
-The transcript is saved as UTF-8 text next to the input, with the same name and a `.txt` extension. For example, `class.mp3` produces `class.txt`.
+The transcript is saved next to the audio file with a `.txt` extension. Use `-o` to choose another output path or `--chunk-seconds` to change the segment length. Run `python3 stt.py --help` for all options.
 
-Choose a different output path with `-o`:
+## Architecture and privacy
 
-```bash
-python3 stt.py transcribe "class.mp3" -o "notes.txt"
-```
+The web backend uses FastAPI and invokes the existing Python CLI, which converts audio with FFmpeg and calls the Rust engine. Audio is processed on the server. The Docker image build downloads public dependencies and model files from GitHub, Hugging Face, and Rust package sources. Temporary decoded audio and uploads use temporary disk space during a job; completed transcript text is held in memory for up to one hour.
 
-Paths with spaces should be enclosed in quotes. The output directory must already exist. Existing output files are never overwritten; choose another output name if one already exists.
+Recognition and punctuation can contain errors, especially with background noise, technical vocabulary, mixed languages, or words near segment boundaries. Review the transcript before relying on it.
 
-## Long recordings and options
-
-The tool converts audio to mono 16 kHz WAV and splits it into 60-second sections before transcription. Change the section length in seconds with `--chunk-seconds`:
-
-```bash
-python3 stt.py transcribe "lecture.mp3" --chunk-seconds 120 -o "lecture.txt"
-```
-
-The value must be a positive integer. Words near section boundaries may be cut off or missed. Temporary audio files are removed when the program finishes normally.
-
-Show available commands and options:
-
-```bash
-python3 stt.py --help
-python3 stt.py transcribe --help
-```
-
-## Architecture
-
-The application has a Python command-line layer and a Rust inference engine. Setup downloads a pinned tinyasr source revision and the model files, then compiles the engine. Transcription follows this pipeline:
-
-```text
-Audio file → FFmpeg → WAV segments → Rust engine → UTF-8 transcript
-                         ↑               ↑
-                   Python CLI       tinyasr + models
-```
-
-1. `stt.py` validates the input, output, and installed dependencies, then runs FFmpeg to decode the first audio stream into temporary mono, 16 kHz, 16-bit WAV segments.
-2. The Python layer writes an ordered TSV manifest containing each segment's identifier and path, then starts the Rust engine once for the complete manifest.
-3. `src/main.rs` loads the `persian-lombalo` TZF speech model and Silero VAD model through tinyasr. It reads each WAV segment, transcribes it with the Persian language code, and emits an identifier and text for each segment.
-4. The Python layer validates the returned identifiers and writes the segment texts in order to the output file. Temporary files are removed afterward.
-
-The model and engine are loaded locally and use CPU inference. The system does not include a summarization or document-generation component.
-
-## Troubleshooting
-
-- **Cargo is missing:** install Rust and Cargo, open a new terminal, and rerun `python3 stt.py setup`. A project-local installation in `.cargo/` and `.rustup/` is also supported.
-- **FFmpeg is missing:** install FFmpeg and make sure `ffmpeg -version` works in the same terminal.
-- **The model or engine is not ready:** rerun `python3 stt.py setup` and check for download or compilation errors. Setup needs internet access.
-- **The output already exists:** specify a different path with `-o`.
-- **The audio cannot be read:** check the file path and ensure FFmpeg supports the input. The first audio stream is used.
-- **The transcript is inaccurate:** check the recording quality and review names, numbers, technical terms, and words at section boundaries against the original audio.
-
-## Limitations and privacy
-
-This tool produces a transcript, not a summary or automatically organized lecture notes. Recognition and punctuation can contain errors, especially with background noise, technical vocabulary, mixed languages, or spontaneous speech. Review the text before relying on it.
-
-The audio is processed locally; setup downloads public dependencies and model files from GitHub, Hugging Face, and Rust package sources. Temporary decoded audio is written to the operating system's temporary directory during transcription.
-
-## Project files
-
-- `stt.py`: setup, audio conversion, and command-line interface.
-- `src/main.rs`: tinyasr transcription engine wrapper.
-- `Cargo.toml`: Rust project and engine dependencies.
-- `models/`: downloaded model and voice activity detection files.
-- `.tinyasr/`: downloaded tinyasr source.
-- `target/`: compiled engine and Rust build files.
-
-The model and tinyasr are distributed under GPL-3.0-or-later. Review their licenses and those of their dependencies before redistributing them.
+The tinyasr engine and model are distributed under GPL-3.0-or-later. Review their licenses and those of their dependencies before redistributing the Docker image.

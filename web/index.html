@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0"><title>گفتارنوشت | پیاده‌سازی صوت</title>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">گ</span><span>گفتارنوشت</span></a>
+    <form action="/logout" method="post"><button class="logout" type="submit">خروج</button></form>
+  </header>
+  <main class="workspace">
+    <section class="intro">
+      <div class="intro-copy">
+        <p class="eyebrow">ابزار پیاده‌سازی صوت</p>
+        <h1>صدا را به<br><em>واژه تبدیل کنید.</em></h1>
+        <p class="intro-note">فایل صوتی را انتخاب کنید تا متن فارسی آن آماده شود.</p>
+      </div>
+      <div class="sound-graphic" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </section>
+
+    <section class="work-area" aria-label="پیاده‌سازی فایل صوتی">
+      <div class="upload-row">
+        <label class="upload-button" for="audio-file"><span class="upload-icon" aria-hidden="true">↑</span><span>انتخاب فایل صوتی</span></label>
+        <input id="audio-file" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.mp4,.webm,.wma,audio/*">
+        <span class="upload-hint">MP3، WAV، M4A و بیشتر · حداکثر ۵۰۰ مگابایت</span>
+      </div>
+      <div id="selection" class="selection" hidden>
+        <span id="filename"></span><button id="start" class="button primary" type="button">شروع پیاده‌سازی <span aria-hidden="true">←</span></button>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+      <section id="result" class="result" hidden>
+        <div class="result-head"><h2>متن پیاده‌شده</h2><div class="result-actions"><button id="copy" class="button secondary" type="button">کپی متن</button><button id="download" class="button secondary" type="button">دریافت فایل</button></div></div>
+        <textarea id="transcript" readonly aria-label="متن پیاده‌شده"></textarea>
+      </section>
+      <div id="error" class="error" role="alert" hidden></div>
+    </section>
+    <footer class="privacy-note"><span class="privacy-dot"></span><span>فایل صوتی پس از پردازش حذف می‌شود. متن تا یک ساعت موقتاً در حافظه سرور می‌ماند.</span></footer>
+  </main>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
