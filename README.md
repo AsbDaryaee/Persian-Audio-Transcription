@@ -4,6 +4,10 @@ A command-line tool for transcribing Persian recordings into plain text. It acce
 
 Audio is processed on your computer. An internet connection is needed for initial setup, but not for transcription once setup has completed.
 
+## Web interface
+
+A separate branch provides a password-protected Persian web app with Docker deployment instructions. See the [`web-gui` branch](https://github.com/AsbDaryaee/Persian-Audio-Transcription/tree/web-gui) to deploy and use it.
+
 ## Requirements
 
 - Python 3.8 or newer.
